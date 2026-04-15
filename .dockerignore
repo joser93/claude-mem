@@ -1,0 +1,22 @@
+node_modules/
+dist/
+.git/
+.claude/
+**/.claude-mem/
+datasets/
+private/
+docs/
+tests/
+scripts/
+src/
+cursor-hooks/
+openclaw/
+ragtime/
+*.log
+*.tmp
+.env
+.env.local
+.DS_Store
+bun.lock
+package-lock.json
+Auto Run Docs/

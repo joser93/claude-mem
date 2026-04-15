@@ -1,0 +1,53 @@
+services:
+  claude-mem:
+    image: claude-mem:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: claude-mem
+    restart: unless-stopped
+    ports:
+      # Expose only on localhost by default for security.
+      # Change to "37777:37777" to expose on all interfaces (only do this behind a reverse proxy).
+      - "127.0.0.1:37777:37777"
+    volumes:
+      # Persistent data: SQLite DB, logs, settings, backups
+      - claude-mem-data:/data
+    environment:
+      # ── Required: AI provider ──────────────────────────────────────────────
+      # Option A – Anthropic API key (recommended for server deployments)
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      # Option B – Gemini (uncomment and set key)
+      # - CLAUDE_MEM_PROVIDER=gemini
+      # - CLAUDE_MEM_GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      # Option C – OpenRouter
+      # - CLAUDE_MEM_PROVIDER=openrouter
+      # - CLAUDE_MEM_OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+
+      # ── Worker settings ────────────────────────────────────────────────────
+      - CLAUDE_MEM_WORKER_HOST=0.0.0.0
+      - CLAUDE_MEM_WORKER_PORT=37777
+      - CLAUDE_MEM_DATA_DIR=/data
+
+      # ── Disable Chroma (Python not available in base image) ────────────────
+      # Set to "true" and deploy a Chroma container if you want vector search.
+      - CLAUDE_MEM_CHROMA_ENABLED=false
+
+      # ── Optional overrides ─────────────────────────────────────────────────
+      # - CLAUDE_MEM_LOG_LEVEL=INFO
+      # - CLAUDE_MEM_MODEL=claude-sonnet-4-6
+    healthcheck:
+      test: ["CMD", "bun", "-e", "fetch('http://localhost:37777/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      start_period: 15s
+      retries: 3
+
+volumes:
+  claude-mem-data:
+    driver: local
+    # To use a host directory instead of a named volume, replace with:
+    # driver_opts:
+    #   type: none
+    #   o: bind
+    #   device: /your/host/path/claude-mem-data
